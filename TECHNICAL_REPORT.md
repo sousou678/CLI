@@ -1,49 +1,112 @@
-# Technical Architecture Report: CyberChef CLI
+# Rapport technique : CyberChef CLI
 
-**Author:** Maraime (maraime@mariem)  
-**Date:** July 4, 2026  
-**Course Assignment:** Under the Supervision of Sidi Biha  
-
----
-
-## 1. Introduction & Objectives
-The primary objective of this project was to design and implement a robust, lightweight, and completely reproducible Command Line Interface (CLI) application in Rust inspired by CyberChef. The tool empowers users to perform data transformations, extractions, analytical parsing, and hashing mechanisms securely and rapidly within native shells or isolated containers.
-
-## 2. Architectural Design Choices
-The application adopts an decoupled, **modular architecture** separating the user input layer from the execution framework:
-* **Frontend Interface (`src/main.rs`)**: Powered by the modern `clap` crate (v4) utilizing the declarative `Parser` and `ValueEnum` macro derives. This provides strong structural argument validation, clear help screens, and robust error recovery patterns.
-* **Domain Business Logic (`src/lib.rs`)**: Exposes highly cohesive, atomic computation functions that accept inputs and cleanly return `Result<String, String>` or raw string variables, ensuring no application panics occur unexpectedly.
-* **Safe Resource Management**: File operations are isolated within checked standard utilities (`std::fs`), routing underlying system operational failures cleanly back to stderr with code 2 exits rather than crashing.
-
-## 3. Dependency Rationales
-The project leverages a minimalistic yet industry-standard set of external library crates managed via `Cargo.toml`:
-1. `clap` (v4): For declarative, bulletproof command line syntax compilation.
-2. `base64` & `hex`: High-performance binary-to-text converters used widely across cybersecurity tasks.
-3. `urlencoding`: Implements secure percentage mutations for Uniform Resource Identifier specifications.
-4. `md-5`, `sha1`, `sha2`: Cryptographic digest computation suites compliant with standardized security traits.
-5. `regex`: Provides deterministic extraction engines for tracking down IP, Email, and URL configurations inside fuzzy blocks.
-
-## 4. Testing Strategy
-The solution employs a thorough automated verification framework inside `tests/ops.rs` spanning 8 broad procedural pipelines tracking all **16 active operations**.
-* **Round-Trip Tests**: Validates bidirectional integrity (`encode -> decode == input`) for Base64, Hexadecimal, and URL encoding schemes.
-* **Differential/Axiomatic Tests**: Assures cryptographic integrity of hash components against known-answer tests using standard vectors (e.g., `"abc"` test pattern).
-* **Edge Case Handlers**: Confirms Shannon Entropy computation properties return baseline mathematical identities (e.g., $H(\text{"aaaa"}) = 0.0$).
+**Auteur :** Maraime Erebih 22005  
+**Date :** 4 juillet 2026  
+**Module :** Projet de programmation Rust  
+**Encadrement :** Sidi Biha  
 
 ---
 
-## 5. Evidence of Execution
+## 1. Introduction & objectifs
+Ce projet a pour objectif de développer une application en ligne de commande (CLI) en Rust inspirée de CyberChef. L’idée principale est de proposer un outil léger, modulaire, rapide et reproductible permettant d’effectuer des transformations de texte, des extractions d’informations, des analyses statistiques et des calculs de hachage directement depuis un terminal. Cette application ne cherche pas à reproduire intégralement CyberChef, mais à implémenter un sous-ensemble d’opérations utiles, simples à utiliser et faciles à étendre.
 
-### A. Testing Suite (`cargo test`)
-*(Prendre une capture d'écran de votre terminal après avoir tapé `cargo test`)*
+## 2. Choix d’architecture
+L’application suit une architecture découplée et modulaire afin de séparer clairement la couche d’entrée utilisateur, la logique métier et la sortie. Cette séparation facilite la maintenance du code, améliore la lisibilité et rend le programme plus robuste.
+
+- **Interface utilisateur (`src/main.rs`)** : cette partie gère les arguments saisis par l’utilisateur avec la crate `clap`. Elle valide les options de ligne de commande et transmet les données vers la logique de traitement.
+- **Logique métier (`src/lib.rs`)** : cette partie contient les fonctions de transformation et d’analyse. Chaque opération est encapsulée dans une fonction dédiée, ce qui rend le code plus clair et plus simple à tester.
+- **Gestion des erreurs** : les fonctions renvoient des résultats de type `Result`, ce qui permet d’éviter les plantages inattendus et de fournir des messages d’erreur compréhensibles.
+
+Cette structure rend l’application plus fiable et plus adaptée à un usage professionnel ou académique.
+
+## 3. Flux de données et pipeline logique
+Le fonctionnement du programme suit un pipeline simple et linéaire :
+
 ```text
-running 8 tests
-test base64_round_trip_works ... ok
-test hex_round_trip_works ... ok
-test rot13_transforms_text ... ok
-test url_round_trip_works ... ok
-test xor_works_with_key ... ok
-test stats_and_entropy_are_reported ... ok
-test hashes_are_stable ... ok
-test extraction_helpers_find_expected_values ... ok
+Utilisateur -> Arguments -> Traitement -> Résultat
+```
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+L’utilisateur fournit soit un texte direct avec `--text`, soit un fichier avec `--file`. Le programme analyse l’option demandée, applique l’opération correspondante et affiche le résultat dans le terminal. Ce modèle garantit une logique claire et prévisible.
+
+## 4. Implémentations principales et analyse du code
+Le projet couvre plusieurs familles d’opérations, toutes implémentées dans la logique métier.
+
+### 4.1 Encodage et décodage
+Les opérations d’encodage et de décodage permettent de transformer des chaînes de caractères dans des formats standardisés.
+
+- **Base64** : transforme une chaîne en une représentation encodée en Base64 et permet de la décoder ensuite.
+- **Hexadécimal** : convertit un texte en représentation hexadécimale et inversement.
+- **URL** : encode ou décode les caractères spéciaux présents dans une adresse web.
+
+Ces opérations sont utiles pour manipuler des données textuelles et pour préparer des chaînes à un traitement ou à une transmission.
+
+### 4.2 Transformations textuelles
+Le programme propose aussi des transformations simples mais efficaces :
+
+- **ROT13** : remplace chaque lettre par une autre lettre en décalant l’alphabet de 13 positions.
+- **XOR** : applique une transformation bit à bit à l’aide d’une clé fournie par l’utilisateur.
+
+Ces opérations montrent bien l’intérêt d’un outil de transformation polyvalent.
+
+### 4.3 Hachage cryptographique
+L’application implémente les fonctions de hachage suivantes :
+
+- **MD5**
+- **SHA-1**
+- **SHA-256**
+
+Ces fonctions produisent un condensat unique à partir d’une entrée donnée. Elles sont utiles pour vérifier l’intégrité d’un texte, comparer des données ou identifier rapidement des contenus.
+
+### 4.4 Extraction d’informations
+Le programme peut extraire automatiquement certains motifs dans un texte :
+
+- **URLs**
+- **Adresses e-mail**
+- **Adresses IP**
+
+Cette fonctionnalité est particulièrement utile pour l’analyse de données textuelles, la détection de motifs ou l’exploration de fichiers de logs.
+
+### 4.5 Analyse de texte et entropie
+Le programme propose également des outils d’analyse :
+
+- **Statistiques de texte** : comptage des caractères, des mots, des lignes et des mots uniques.
+- **Entropie de Shannon** : mesure la diversité d’un texte. Cette métrique est utile pour estimer le caractère aléatoire ou régulier d’une séquence.
+
+## 5. Justification des dépendances
+Le projet utilise plusieurs bibliothèques Rust reconnues pour leur fiabilité et leur efficacité :
+
+- **clap** : pour la gestion des arguments en ligne de commande et l’affichage de l’aide.
+- **base64** et **hex** : pour les opérations d’encodage et de décodage.
+- **urlencoding** : pour la transformation des caractères spéciaux dans les URL.
+- **regex** : pour la recherche de motifs dans un texte.
+- **sha1**, **sha2**, **md-5** : pour les calculs de hachage.
+
+Le choix de ces bibliothèques permet d’obtenir un programme plus robuste, plus rapide et plus facile à maintenir.
+
+## 6. Stratégie de test
+Le projet contient des tests automatisés dans le dossier `tests/ops.rs`. Ces tests permettent de vérifier le bon fonctionnement des principales opérations.
+
+Les tests couvrent :
+
+- les conversions aller-retour,
+- les fonctions de hachage,
+- l’extraction d’URL, d’e-mails et d’IP,
+- les statistiques de texte et le calcul d’entropie.
+
+Cette approche permet de détecter rapidement les erreurs et d’assurer la stabilité du programme au fil des modifications.
+
+## 7. Preuves d’exécution
+Les commandes suivantes ont été utilisées pour valider le projet :
+
+1. `cargo test` : exécution de la suite de tests automatisés.
+2. `cargo clippy --all-targets --all-features -- -D warnings` : vérification statique du code.
+3. `cargo build --release` : compilation de la version optimisée.
+4. `docker build -t cyberchef-cli .` : validation de la conteneurisation du projet.
+
+Ces vérifications démontrent que l’application est fonctionnelle, portable et conforme aux bonnes pratiques de développement Rust.
+
+## 8. Limites du projet
+Le projet reste volontairement limité à un ensemble d’opérations courantes. Il ne vise pas à reproduire entièrement CyberChef, mais plutôt à proposer une version légère, pédagogique et fonctionnelle. De plus, le programme traite principalement des données textuelles et ne couvre pas encore tous les cas avancés de traitement binaire.
+
+## 9. Conclusion
+Ce projet a permis de mettre en pratique les concepts fondamentaux de Rust : modularité, sûreté, gestion des erreurs, tests automatisés et conteneurisation. Il constitue une base solide pour des extensions futures, notamment l’ajout de nouvelles opérations, l’amélioration de l’interface utilisateur et l’intégration de traitements plus avancés.
